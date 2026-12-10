@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>รวมไฟล์ PDF ออนไลน์ - ปลอดภัย 100% บนเบราว์เซอร์ของคุณ</title>
+    <!-- โหลด Tailwind CSS สำหรับตกแต่ง UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลด pdf-lib สำหรับจัดการและรวมไฟล์ PDF ฝั่ง Client-side -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <!-- โหลดฟอนต์ Prompt และ Inter จาก Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col justify-between selection:bg-brand-500 selection:text-white">
+
+    <!-- แถบแจ้งเตือน (Custom Toast Notification แทนการใช้ alert) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- ส่วนหัวของเว็บไซต์ (Header) -->
+    <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 backdrop-blur-md bg-white/90">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl text-slate-900 leading-tight">PDF Merger</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">รวมไฟล์ PDF รวดเร็ว ปลอดภัย ไม่ส่งข้อมูลขึ้นเซิร์ฟเวอร์</p>
+                </div>
+            </div>
+            
+            <!-- ป้ายกำกับความปลอดภัย -->
+            <div class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-3 py-1.5 rounded-full text-xs font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+                <span>ปลอดภัย 100% (ทำงานบนเครื่องคุณ)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก (Main Content) -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+        
+        <!-- หัวข้อแนะนำด้านบน -->
+        <div class="text-center max-w-2xl mx-auto space-y-2">
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">รวมไฟล์ PDF เป็นไฟล์เดียวอย่างง่ายดาย</h2>
+            <p class="text-slate-600 text-sm sm:text-base">เลือกไฟล์ จัดเรียงลำดับหน้าที่ต้องการ แล้วกดรวมไฟล์ได้ทันที ข้อมูลของคุณจะถูกประมวลผลบนเบราว์เซอร์เท่านั้น ไม่มีการอัปโหลดไปที่ใด</p>
+        </div>
+
+        <!-- กล่องเครื่องมือหลัก -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden transition-all">
+            <div class="p-6 sm:p-8 space-y-6">
+                
+                <!-- พื้นที่อัปโหลดไฟล์ (Dropzone) -->
+                <div id="dropzone" class="relative border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-all duration-200 bg-slate-50/50 hover:bg-brand-50/30 group">
+                    <input type="file" id="file-input" accept="application/pdf,.pdf" multiple class="hidden">
+                    
+                    <div class="flex flex-col items-center justify-center space-y-3 pointer-events-none">
+                        <div class="w-14 h-14 rounded-2xl bg-white shadow-sm border border-slate-200/80 flex items-center justify-center text-brand-600 group-hover:scale-110 group-hover:bg-brand-600 group-hover:text-white transition-all duration-200">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-base sm:text-lg font-semibold text-slate-800">
+                                ลากไฟล์ PDF มาวางที่นี่ หรือ <span class="text-brand-600 underline decoration-brand-300 underline-offset-4">คลิกเพื่อเลือกไฟล์</span>
+                            </p>
+                            <p class="text-xs sm:text-sm text-slate-500">รองรับการเลือกหลายไฟล์พร้อมกัน (เฉพาะไฟล์นามสกุล .pdf)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- สถานะกำลังโหลดไฟล์ที่อัปโหลด -->
+                <div id="loading-files-indicator" class="hidden py-4 text-center">
+                    <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-brand-50 text-brand-700 text-sm font-medium">
+                        <svg class="animate-spin h-4 w-4 text-brand-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>กำลังอ่านข้อมูลไฟล์ PDF...</span>
+                    </div>
+                </div>
+
+                <!-- ส่วนแสดงรายการไฟล์ (จะแสดงเมื่อมีไฟล์อย่างน้อย 1 ไฟล์) -->
+                <div id="file-section" class="hidden space-y-5 pt-2">
+                    <!-- หัวข้อรายการไฟล์ และปุ่มล้างทั้งหมด -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-semibold text-slate-800">รายการไฟล์ที่จะรวม</h3>
+                            <span id="summary-badge" class="bg-slate-100 text-slate-700 text-xs font-medium px-2.5 py-0.5 rounded-full">0 ไฟล์ • 0 หน้า</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="add-more-btn" class="text-xs sm:text-sm font-medium text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                                </svg>
+                                เพิ่มไฟล์อีก
+                            </button>
+                            <button type="button" id="clear-all-btn" class="text-xs sm:text-sm font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition-colors">
+                                ล้างทั้งหมด
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- คำแนะนำการสลับตำแหน่ง -->
+                    <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                        </svg>
+                        <span>คุณสามารถลากสลับตำแหน่งการ์ด หรือกดปุ่มลูกศรขึ้น/ลง เพื่อจัดลำดับการรวมไฟล์ได้</span>
+                    </p>
+
+                    <!-- รายการไฟล์ (Container สำหรับใส่การ์ดไฟล์แต่ละอัน) -->
+                    <ul id="file-list" class="space-y-2.5">
+                        <!-- รายการไฟล์จะถูกสร้างด้วย JavaScript ที่นี่ -->
+                    </ul>
+
+                    <!-- ส่วนตั้งค่าชื่อไฟล์และปุ่มกดรวมไฟล์ -->
+                    <div class="bg-slate-50 rounded-xl p-4 sm:p-5 border border-slate-200/80 space-y-4 mt-6">
+                        <div>
+                            <label for="output-filename" class="block text-sm font-medium text-slate-700 mb-1.5">ตั้งชื่อไฟล์ผลลัพธ์</label>
+                            <div class="relative flex items-center">
+                                <input type="text" id="output-filename" value="merged-document" placeholder="ใส่ชื่อไฟล์ที่ต้องการ" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 pr-14 text-sm text-slate-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-all">
+                                <span class="absolute right-4 text-sm font-medium text-slate-400 select-none">.pdf</span>
+                            </div>
+                        </div>
+
+                        <!-- แถบแสดงความคืบหน้า (Progress Bar) ขณะประมวลผล -->
+                        <div id="merge-progress-container" class="hidden space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium text-slate-600">
+                                <span id="merge-status-text">กำลังเตรียมรวมไฟล์...</span>
+                                <span id="merge-percent-text">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                                <div id="merge-progress-bar" class="bg-brand-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- ปุ่มดำเนินการรวมไฟล์ -->
+                        <button type="button" id="merge-btn" class="w-full py-3.5 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-base shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>รวมไฟล์ PDF และดาวน์โหลด</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ส่วนแนะนำวิธีการใช้งานและข้อดี (How to use) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8 space-y-6">
+            <div class="flex items-center gap-2.5 border-b border-slate-100 pb-4">
+                <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">วิธีการใช้งานง่ายๆ ใน 3 ขั้นตอน</h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- ขั้นตอนที่ 1 -->
+                <div class="bg-slate-50/70 rounded-xl p-5 border border-slate-100 space-y-2">
+                    <div class="w-7 h-7 rounded-full bg-brand-600 text-white font-bold text-sm flex items-center justify-center">1</div>
+                    <h4 class="font-semibold text-slate-800">เลือกไฟล์ PDF</h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">คลิกที่กล่องด้านบนหรือลากไฟล์ PDF ที่ต้องการรวมมาวาง (สามารถเลือกพร้อมกันได้หลายไฟล์)</p>
+                </div>
+
+                <!-- ขั้นตอนที่ 2 -->
+                <div class="bg-slate-50/70 rounded-xl p-5 border border-slate-100 space-y-2">
+                    <div class="w-7 h-7 rounded-full bg-brand-600 text-white font-bold text-sm flex items-center justify-center">2</div>
+                    <h4 class="font-semibold text-slate-800">จัดเรียงลำดับ</h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">ลากสลับตำแหน่งขึ้น-ลง หรือใช้ปุ่มลูกศรเพื่อเรียงลำดับไฟล์ตามต้องการ และสามารถลบไฟล์ที่ไม่ใช้ออกได้</p>
+                </div>
+
+                <!-- ขั้นตอนที่ 3 -->
+                <div class="bg-slate-50/70 rounded-xl p-5 border border-slate-100 space-y-2">
+                    <div class="w-7 h-7 rounded-full bg-brand-600 text-white font-bold text-sm flex items-center justify-center">3</div>
+                    <h4 class="font-semibold text-slate-800">ตั้งชื่อและดาวน์โหลด</h4>
+                    <p class="text-sm text-slate-600 leading-relaxed">ระบุชื่อไฟล์ที่ต้องการ แล้วกดปุ่ม <strong>"รวมไฟล์ PDF และดาวน์โหลด"</strong> ระบบจะรวมไฟล์และบันทึกลงเครื่องทันที</p>
+                </div>
+            </div>
+
+            <!-- กล่องเน้นย้ำความปลอดภัย -->
+            <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-4 flex items-start gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                </svg>
+                <div class="text-xs sm:text-sm text-emerald-900 space-y-1">
+                    <p class="font-semibold">มั่นใจเรื่องความเป็นส่วนตัวของเอกสารสำคัญ</p>
+                    <p class="text-emerald-700 leading-relaxed">เว็บแอปพลิเคชันนี้ทำงานแบบ <strong>Client-side 100%</strong> ไฟล์เอกสารทางการเงิน สัญญา หรือบัตรประชาชนของคุณจะไม่ถูกส่งออกจากเบราว์เซอร์ไปยังเซิร์ฟเวอร์ภายนอกใดๆ ทั้งสิ้น</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ส่วนท้าย (Footer) -->
+    <footer class="border-t border-slate-200/80 bg-white py-6 mt-8">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 text-center text-xs sm:text-sm text-slate-500">
+            <p>ประมวลผลด้วยเทคโนโลยี WebAssembly & pdf-lib บนเบราว์เซอร์ของคุณโดยตรง</p>
+        </div>
+    </footer>
+
+    <!-- สคริปต์การทำงานทั้งหมด -->
+    <script>
+        // ดึงคลาส PDFDocument จากไลบรารี pdf-lib
+        const { PDFDocument } = PDFLib;
+
+        // ตัวแปรเก็บรายการไฟล์ PDF ทั้งหมดในหน่วยความจำ
+        // โครงสร้าง: { id: string, file: File, name: string, size: number, pageCount: number, arrayBuffer: ArrayBuffer }
+        let pdfFiles = [];
+        let draggedItemIndex = null;
+
+        // อ้างอิง DOM Elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('file-input');
+        const loadingFilesIndicator = document.getElementById('loading-files-indicator');
+        const fileSection = document.getElementById('file-section');
+        const fileListEl = document.getElementById('file-list');
+        const summaryBadge = document.getElementById('summary-badge');
+        const addMoreBtn = document.getElementById('add-more-btn');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+        const outputFilenameInput = document.getElementById('output-filename');
+        const mergeBtn = document.getElementById('merge-btn');
+        const mergeProgressContainer = document.getElementById('merge-progress-container');
+        const mergeStatusText = document.getElementById('merge-status-text');
+        const mergePercentText = document.getElementById('merge-percent-text');
+        const mergeProgressBar = document.getElementById('merge-progress-bar');
+
+        /**
+         * ฟังก์ชันแสดงข้อความแจ้งเตือน (Toast Notification) แทนการใช้ alert()
+         * @param {string} message - ข้อความที่ต้องการแสดง
+         * @param {'success'|'error'|'info'} type - ประเภทการแจ้งเตือน
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-emerald-600 text-white shadow-emerald-600/20',
+                error: 'bg-rose-600 text-white shadow-rose-600/20',
+                info: 'bg-slate-800 text-white shadow-slate-800/20'
+            };
+
+            const icons = {
+                success: `<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`,
+                error: `<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
+                info: `<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+            };
+
+            toast.className = `${styles[type]} pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `${icons[type]}<span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            // Animation เข้า
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // ลบออกอัตโนมัติหลัง 4 วินาที
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        /**
+         * แปลงขนาดไฟล์จาก Bytes เป็นหน่วยที่อ่านง่าย (KB, MB)
+         */
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        /**
+         * ประมวลผลไฟล์ที่ผู้ใช้เลือกหรือลากเข้ามา
+         * @param {FileList} fileList 
+         */
+        async function handleFiles(fileList) {
+            const filesArray = Array.from(fileList);
+            const validPdfFiles = filesArray.filter(file => 
+                file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+            );
+
+            if (validPdfFiles.length === 0) {
+                showToast('กรุณาเลือกเฉพาะไฟล์นามสกุล .pdf เท่านั้น', 'error');
+                return;
+            }
+
+            if (validPdfFiles.length < filesArray.length) {
+                showToast('ข้ามบางไฟล์ที่ไม่ใช่ไฟล์ PDF', 'info');
+            }
+
+            loadingFilesIndicator.classList.remove('hidden');
+
+            let addedCount = 0;
+            for (const file of validPdfFiles) {
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    // โหลด PDF เพื่อตรวจสอบความถูกต้องและนับจำนวนหน้า (ignoreEncryption เผื่อบางไฟล์ติดสิทธิ์แก้ไขพื้นฐาน)
+                    const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+                    
+                    if (pdfDoc.isEncrypted) {
+                        showToast(`ไฟล์ "${file.name}" ติดรหัสผ่าน ไม่สามารถรวมได้`, 'error');
+                        continue;
+                    }
+
+                    const pageCount = pdfDoc.getPageCount();
+
+                    pdfFiles.push({
+                        id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random().toString(36),
+                        file: file,
+                        name: file.name,
+                        size: file.size,
+                        pageCount: pageCount,
+                        arrayBuffer: arrayBuffer
+                    });
+                    addedCount++;
+                } catch (err) {
+                    console.error('Error reading PDF:', err);
+                    showToast(`ไม่สามารถอ่านไฟล์ "${file.name}" ได้ (ไฟล์อาจเสียหายหรือติดรหัสผ่าน)`, 'error');
+                }
+            }
+
+            loadingFilesIndicator.classList.add('hidden');
+            fileInput.value = ''; // รีเซ็ต input เพื่อให้เลือกไฟล์เดิมซ้ำได้ถ้าต้องการ
+
+            if (addedCount > 0) {
+                renderFileList();
+                showToast(`เพิ่มไฟล์สำเร็จ ${addedCount} ไฟล์`, 'success');
+            }
+        }
+
+        /**
+         * แสดงผลรายการไฟล์ทั้งหมดบนหน้าจอและอัปเดตสรุปข้อมูล
+         */
+        function renderFileList() {
+            if (pdfFiles.length === 0) {
+                fileSection.classList.add('hidden');
+                return;
+            }
+
+            fileSection.classList.remove('hidden');
+            fileListEl.innerHTML = '';
+
+            let totalPages = 0;
+
+            pdfFiles.forEach((item, index) => {
+                totalPages += item.pageCount;
+
+                const li = document.createElement('li');
+                li.className = 'group bg-white hover:bg-slate-50/80 border border-slate-200 rounded-xl p-3 sm:p-4 flex items-center justify-between gap-3 transition-all shadow-xs cursor-grab active:cursor-grabbing';
+                li.draggable = true;
+                li.dataset.index = index;
+
+                // Event สำหรับ Drag & Drop เพื่อสลับลำดับรายการ
+                li.addEventListener('dragstart', handleDragStart);
+                li.addEventListener('dragover', handleDragOver);
+                li.addEventListener('drop', handleDrop);
+                li.addEventListener('dragend', handleDragEnd);
+
+                li.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <!-- ไอคอนจับลาก และลำดับที่ -->
+                        <div class="flex items-center gap-2 shrink-0 text-slate-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-300 group-hover:text-slate-500 transition-colors" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" />
+                            </svg>
+                            <span class="w-6 h-6 rounded-md bg-brand-50 text-brand-700 font-semibold text-xs flex items-center justify-center">${index + 1}</span>
+                        </div>
+
+                        <!-- ไอคอนไฟล์ PDF -->
+                        <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-100">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+
+                        <!-- ชื่อไฟล์และรายละเอียด -->
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-semibold text-slate-800 truncate" title="${item.name}">${item.name}</p>
+                            <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                                <span class="font-medium text-brand-600 bg-brand-50/80 px-1.5 py-0.5 rounded">${item.pageCount} หน้า</span>
+                                <span>•</span>
+                                <span>${formatFileSize(item.size)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มควบคุม (เลื่อนขึ้น, เลื่อนลง, ลบ) -->
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="moveFile(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="เลื่อนขึ้น" class="p-2 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                            </svg>
+                        </button>
+                        <button type="button" onclick="moveFile(${index}, 1)" ${index === pdfFiles.length - 1 ? 'disabled' : ''} title="เลื่อนลง" class="p-2 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-brand-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div class="w-px h-4 bg-slate-200 mx-0.5"></div>
+                        <button type="button" onclick="removeFile(${index})" title="ลบไฟล์นี้" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+
+                fileListEl.appendChild(li);
+            });
+
+            // อัปเดตป้ายสรุปจำนวนไฟล์และจำนวนหน้ารวม
+            summaryBadge.textContent = `${pdfFiles.length} ไฟล์ • รวม ${totalPages} หน้า`;
+            
+            // เปิด/ปิดปุ่มรวมไฟล์ (ต้องมีอย่างน้อย 1 ไฟล์)
+            mergeBtn.disabled = pdfFiles.length === 0;
+        }
+
+        /**
+         * เลื่อนตำแหน่งไฟล์ขึ้นหรือลง
+         */
+        window.moveFile = function(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= pdfFiles.length) return;
+            
+            const temp = pdfFiles[index];
+            pdfFiles[index] = pdfFiles[newIndex];
+            pdfFiles[newIndex] = temp;
+            
+            renderFileList();
+        };
+
+        /**
+         * ลบไฟล์ออกจากรายการ
+         */
+        window.removeFile = function(index) {
+            pdfFiles.splice(index, 1);
+            renderFileList();
+        };
+
+        // --- จัดการ Drag & Drop สำหรับสลับลำดับรายการ ---
+        function handleDragStart(e) {
+            draggedItemIndex = Number(this.dataset.index);
+            this.classList.add('opacity-50', 'border-brand-400', 'bg-brand-50/40');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            this.classList.add('border-brand-500');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('border-brand-500');
+            const targetIndex = Number(this.dataset.index);
+
+            if (draggedItemIndex !== null && draggedItemIndex !== targetIndex) {
+                const draggedItem = pdfFiles[draggedItemIndex];
+                pdfFiles.splice(draggedItemIndex, 1);
+                pdfFiles.splice(targetIndex, 0, draggedItem);
+                renderFileList();
+            }
+        }
+
+        function handleDragEnd() {
+            this.classList.remove('opacity-50', 'border-brand-400', 'bg-brand-50/40', 'border-brand-500');
+            draggedItemIndex = null;
+            document.querySelectorAll('#file-list li').forEach(el => el.classList.remove('border-brand-500'));
+        }
+
+        // --- จัดการ Event การอัปโหลดไฟล์ ---
+        dropzone.addEventListener('click', () => fileInput.click());
+        addMoreBtn.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFiles(e.target.files);
+            }
+        });
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('border-brand-500', 'bg-brand-50/60');
+        });
+
+        dropzone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('border-brand-500', 'bg-brand-50/60');
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('border-brand-500', 'bg-brand-50/60');
+            if (e.dataTransfer.files.length > 0) {
+                handleFiles(e.dataTransfer.files);
+            }
+        });
+
+        clearAllBtn.addEventListener('click', () => {
+            pdfFiles = [];
+            renderFileList();
+            showToast('ล้างรายการไฟล์ทั้งหมดแล้ว', 'info');
+        });
+
+        /**
+         * ฟังก์ชันหลักสำหรับรวมไฟล์ PDF ทั้งหมดและสั่งดาวน์โหลด
+         */
+        async function mergeAndDownloadPDF() {
+            if (pdfFiles.length === 0) {
+                showToast('กรุณาเพิ่มไฟล์ PDF อย่างน้อย 1 ไฟล์', 'error');
+                return;
+            }
+
+            try {
+                // ล็อกปุ่มและแสดง Progress Bar
+                mergeBtn.disabled = true;
+                mergeProgressContainer.classList.remove('hidden');
+                updateProgress(10, 'กำลังสร้างเอกสาร PDF ใหม่...');
+
+                // สร้างเอกสาร PDF ปลายทาง
+                const mergedPdf = await PDFDocument.create();
+                const totalFiles = pdfFiles.length;
+
+                // วนลูปคัดลอกหน้าจากแต่ละไฟล์มาใส่ในไฟล์รวม
+                for (let i = 0; i < totalFiles; i++) {
+                    const item = pdfFiles[i];
+                    const percent = Math.round(10 + ((i / totalFiles) * 75));
+                    updateProgress(percent, `กำลังรวมไฟล์ที่ ${i + 1} จาก ${totalFiles}: ${item.name}`);
+
+                    // โหลดต้นฉบับและคัดลอกทุกหน้า
+                    const srcPdf = await PDFDocument.load(item.arrayBuffer, { ignoreEncryption: true });
+                    const copiedPages = await mergedPdf.copyPages(srcPdf, srcPdf.getPageIndices());
+                    copiedPages.forEach((page) => mergedPdf.addPage(page));
+                }
+
+                updateProgress(90, 'กำลังสร้างไฟล์ผลลัพธ์...');
+
+                // แปลงเอกสารที่รวมแล้วเป็น Uint8Array
+                const mergedPdfBytes = await mergedPdf.save();
+
+                updateProgress(100, 'เสร็จสมบูรณ์! กำลังดาวน์โหลด...');
+
+                // จัดการชื่อไฟล์ผลลัพธ์
+                let fileName = outputFilenameInput.value.trim() || 'merged-document';
+                if (!fileName.toLowerCase().endsWith('.pdf')) {
+                    fileName += '.pdf';
+                }
+
+                // สร้าง Blob และสั่งดาวน์โหลดผ่านเบราว์เซอร์โดยตรง
+                const blob = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+                const downloadLink = document.createElement('a');
+                downloadLink.href = url;
+                downloadLink.download = fileName;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+
+                // คืนหน่วยความจำ URL หลังดาวน์โหลด
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+                showToast(`รวมไฟล์สำเร็จ! ดาวน์โหลด "${fileName}" เรียบร้อยแล้ว`, 'success');
+
+            } catch (error) {
+                console.error('Merge PDF Error:', error);
+                showToast('เกิดข้อผิดพลาดในการรวมไฟล์ กรุณาลองใหม่อีกครั้ง', 'error');
+            } finally {
+                // คืนค่าสถานะปุ่มหลังเสร็จสิ้น
+                setTimeout(() => {
+                    mergeBtn.disabled = false;
+                    mergeProgressContainer.classList.add('hidden');
+                    updateProgress(0, '');
+                }, 1500);
+            }
+        }
+
+        function updateProgress(percent, text) {
+            mergeProgressBar.style.width = `${percent}%`;
+            mergePercentText.textContent = `${percent}%`;
+            if (text) mergeStatusText.textContent = text;
+        }
+
+        mergeBtn.addEventListener('click', mergeAndDownloadPDF);
+    </script>
+</body>
+</html>
